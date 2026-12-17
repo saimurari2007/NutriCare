@@ -1,0 +1,126 @@
+/* NutriCare Design Tokens
+ * Generated via UI UX Pro Max (App Shell + Editorial Community Health)
+ * Architecture: Primitive -> Semantic -> Component
+ */
+
+:root {
+  /* === PRIMITIVES === */
+  --palette-linen-50: #FAF8F5;
+  --palette-linen-100: #F3F0EA;
+  --palette-linen-200: #E5E1D8;
+  --palette-linen-300: #D5CFC3;
+  --palette-white: #FFFFFF;
+
+  --palette-ink-900: #1C2421;
+  --palette-ink-700: #37433E;
+  --palette-ink-500: #52605B;
+  --palette-ink-400: #6B7A74;
+
+  --palette-forest-700: #15803D;
+  --palette-forest-800: #166534;
+  --palette-forest-50: #ECFDF3;
+  --palette-forest-200: #BBF7D0;
+
+  --palette-teal-700: #0F766E;
+  --palette-teal-50: #F0FDFA;
+  --palette-teal-200: #99F6E4;
+
+  --palette-amber-700: #B45309;
+  --palette-amber-50: #FEF3C7;
+  --palette-amber-200: #FCD34D;
+
+  --palette-red-600: #DC2626;
+  --palette-red-700: #B91C1C;
+  --palette-red-50: #FEF2F2;
+  --palette-red-200: #FECACA;
+
+  --palette-blue-700: #1D4ED8;
+  --palette-blue-50: #EFF6FF;
+  --palette-blue-200: #BFDBFE;
+
+  /* === SEMANTIC COLORS === */
+  --color-background: var(--palette-linen-50);
+  --color-surface: var(--palette-white);
+  --color-muted: var(--palette-linen-100);
+  --color-border: var(--palette-linen-200);
+  --color-border-strong: var(--palette-linen-300);
+
+  --color-foreground: var(--palette-ink-900);
+  --color-text-secondary: var(--palette-ink-700);
+  --color-muted-foreground: var(--palette-ink-500);
+
+  --color-primary: var(--palette-forest-700);
+  --color-primary-hover: var(--palette-forest-800);
+  --color-on-primary: var(--palette-white);
+  --color-primary-soft: var(--palette-forest-50);
+  --color-primary-border: var(--palette-forest-200);
+
+  --color-secondary: var(--palette-teal-700);
+  --color-secondary-soft: var(--palette-teal-50);
+  --color-secondary-border: var(--palette-teal-200);
+
+  --color-warning: var(--palette-amber-700);
+  --color-warning-bg: var(--palette-amber-50);
+  --color-warning-border: var(--palette-amber-200);
+
+  --color-destructive: var(--palette-red-600);
+  --color-destructive-hover: var(--palette-red-700);
+  --color-on-destructive: var(--palette-white);
+  --color-destructive-bg: var(--palette-red-50);
+  --color-destructive-border: var(--palette-red-200);
+
+  --color-info: var(--palette-blue-700);
+  --color-info-bg: var(--palette-blue-50);
+  --color-info-border: var(--palette-blue-200);
+
+  --color-ring: var(--palette-forest-700);
+  --focus-ring: 0 0 0 3px rgba(21, 128, 61, 0.28);
+
+  /* === TYPOGRAPHY === */
+  --font-heading: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-body: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+
+  /* === SPACING === */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* === RADII === */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+
+  /* === ELEVATION === */
+  --shadow-xs: 0 1px 2px rgba(28, 36, 33, 0.04);
+  --shadow-sm: 0 1px 3px rgba(28, 36, 33, 0.06), 0 1px 2px rgba(28, 36, 33, 0.04);
+  --shadow-md: 0 6px 16px rgba(28, 36, 33, 0.08), 0 2px 4px rgba(28, 36, 33, 0.04);
+
+  /* === LAYOUT & Z-INDEX === */
+  --sidebar-width: 256px;
+  --topbar-height: 60px;
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-backdrop: 85;
+  --z-sidebar: 95;
+  --z-modal: 100;
+  --z-toast: 200;
+
+  /* === MOTION === */
+  --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-base: 220ms cubic-bezier(0.2, 0, 0, 1);
+}

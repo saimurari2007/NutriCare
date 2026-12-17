@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:600px;margin:2rem auto;">
+  <div class="panel-body empty-state">
+    <div class="empty-state-icon">{{ icon('alert', 'icon-lg') }}</div>
+    <h1>{{ code }} — {{ title }}</h1>
+    <p style="margin-top:8px;">{{ message }}</p>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">{{ icon('arrow-left', 'icon-sm') }} Return to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% from 'partials/icons.html' import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}NutriCare{% endblock %} — {{ app_settings.centre_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside id="app-sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-header">
+        <a href="{{ url_for('dashboard.index') }}" class="brand-lockup">
+          <span class="brand-mark">{{ icon('sprout', 'icon-lg') }}</span>
+          <span>
+            <span class="brand-name">NutriCare</span>
+            <span class="brand-sub">Anganwadi Nutrition</span>
+          </span>
+        </a>
+        <div class="centre-pill" title="{{ app_settings.centre_name }}">
+          <strong>{{ app_settings.centre_name }}</strong>
+          <span>Code: {{ app_settings.centre_code or 'Local Centre' }}</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div>
+          <div class="nav-group-label">Centre Operations</div>
+          <ul class="nav-list">
+            <li>
+              <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if active_nav == 'dashboard' %}is-active{% endif %}" {% if active_nav == 'dashboard' %}aria-current="page"{% endif %}>
+                <span class="nav-link-inner">{{ icon('dashboard') }}<span>Dashboard</span></span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('children.list_view') }}" class="nav-link {% if active_nav == 'children' %}is-active{% endif %}" {% if active_nav == 'children' %}aria-current="page"{% endif %}>
+                <span class="nav-link-inner">{{ icon('users') }}<span>Children</span></span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('growth.index') }}" class="nav-link {% if active_nav == 'growth' %}is-active{% endif %}" {% if active_nav == 'growth' %}aria-current="page"{% endif %}>
+                <span class="nav-link-inner">{{ icon('activity') }}<span>Growth Monitoring</span></span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('inventory.index') }}" class="nav-link {% if active_nav == 'inventory' %}is-active{% endif %}" {% if active_nav == 'inventory' %}aria-current="page"{% endif %}>
+                <span class="nav-link-inner">{{ icon('package') }}<span>Food Inventory</span></span>
+                {% if nav_low_stock_count > 0 %}
+                  <span class="nav-badge" aria-label="{{ nav_low_stock_count }} low stock items">{{ nav_low_stock_count }}</span>
+                {% endif %}
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Guidance &amp; Care</div>
+          <ul class="nav-list">
+            <li>
+              <a href="{{ url_for('nutrition.index') }}" class="nav-link {% if active_nav == 'nutrition' %}is-active{% endif %}" {% if active_nav == 'nutrition' %}aria-current="page"{% endif %}>
+                <span class="nav-link-inner">{{ icon('book') }}<span>Nutrition Library</span></span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('meals.index') }}" class="nav-link {% if active_nav == 'meals' %}is-active{% endif %}" {% if active_nav == 'meals' %}aria-current="page"{% endif %}>
+                <span class="nav-link-inner">{{ icon('utensils') }}<span>Meal Planner</span></span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Administration</div>
+          <ul class="nav-list">
+            <li>
+              <a href="{{ url_for('reports.index') }}" class="nav-link {% if active_nav == 'reports' %}is-active{% endif %}" {% if active_nav == 'reports' %}aria-current="page"{% endif %}>
+                <span class="nav-link-inner">{{ icon('chart') }}<span>Reports</span></span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('settings.index') }}" class="nav-link {% if active_nav == 'settings' %}is-active{% endif %}" {% if active_nav == 'settings' %}aria-current="page"{% endif %}>
+                <span class="nav-link-inner">{{ icon('settings') }}<span>Settings</span></span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        {{ icon('shield', 'icon-sm') }}
+        <span>Prototype workspace with fictional demonstration data.</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="mobile-topbar">
+        <button id="mobile-nav-toggle" type="button" class="btn btn-secondary btn-icon" aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar">
+          {{ icon('menu') }}
+        </button>
+        <a href="{{ url_for('dashboard.index') }}" class="brand-lockup">
+          <span class="brand-name" style="font-size:1.1rem;">NutriCare</span>
+        </a>
+        <a href="{{ url_for('inventory.index', status='low') }}" class="btn btn-secondary btn-sm" aria-label="View low stock alerts">
+          {{ icon('alert', 'icon-sm') }}
+          <span class="tabular">{{ nav_low_stock_count }}</span>
+        </a>
+      </header>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="flash-item {% if category == 'error' %}is-error{% else %}is-success{% endif %}" role="{{ 'alert' if category == 'error' else 'status' }}">
+                  <span style="display:flex;align-items:center;gap:8px;">
+                    {{ icon('alert' if category == 'error' else 'check', 'icon-sm') }}
+                    <span>{{ message }}</span>
+                  </span>
+                  <button type="button" class="btn btn-sm btn-icon" data-dismiss-flash aria-label="Dismiss notification">
+                    {{ icon('x', 'icon-sm') }}
+                  </button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Shared Accessible Confirmation Dialog -->
+  <dialog id="confirm-dialog" class="modal" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message">
+    <div class="modal-header">
+      <h2 id="confirm-dialog-title" class="panel-title">Confirm action</h2>
+      <button type="button" class="btn btn-secondary btn-icon btn-sm" data-close-dialog="confirm-dialog" aria-label="Close confirmation dialog">
+        {{ icon('x', 'icon-sm') }}
+      </button>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-dialog-message">Are you sure you want to proceed?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-dialog="confirm-dialog">Cancel</button>
+      <button type="button" id="confirm-dialog-accept" class="btn btn-danger">Confirm</button>
+    </div>
+  </dialog>
+
+  {% block scripts %}{% endblock %}
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

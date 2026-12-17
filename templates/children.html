@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Children Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Child Registry (0–6 Years)</div>
+    <h1 class="page-title">Children Management</h1>
+    <p class="page-subtitle">Maintain child profiles, caregiver information, and calculated ages. Click a child's name to view growth history.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('reports.export_children_csv') }}" class="btn btn-secondary">{{ icon('download', 'icon-sm') }} Export CSV</a>
+    <button type="button" class="btn btn-primary" data-open-child-create>{{ icon('plus', 'icon-sm') }} Add Child</button>
+  </div>
+</div>
+
+<!-- Filter & Search Toolbar -->
+<section class="toolbar" aria-label="Search and filter children">
+  <form method="get" action="{{ url_for('children.list_view') }}" class="toolbar-form">
+    <div class="toolbar-field is-search field">
+      <label for="child-search" class="field-label">Search by name, code, or caregiver</label>
+      <input id="child-search" name="q" type="search" class="input" value="{{ search }}" placeholder="e.g. Ananya, NC-DEMO-001, Kavita">
+    </div>
+    <div class="toolbar-field field">
+      <label for="child-bracket" class="field-label">Age Bracket</label>
+      <select id="child-bracket" name="bracket" class="select">
+        <option value="">All age brackets</option>
+        <option value="0–11 months" {% if bracket_filter == '0–11 months' %}selected{% endif %}>0–11 months</option>
+        <option value="1–3 years" {% if bracket_filter == '1–3 years' %}selected{% endif %}>1–3 years</option>
+        <option value="3–6 years" {% if bracket_filter == '3–6 years' %}selected{% endif %}>3–6 years</option>
+      </select>
+    </div>
+    <div class="toolbar-field field">
+      <label for="filter-child-sex" class="field-label">Sex</label>
+      <select id="filter-child-sex" name="sex" class="select">
+        <option value="">All options</option>
+        {% for opt in sex_options %}
+          <option value="{{ opt }}" {% if sex_filter == opt %}selected{% endif %}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">{{ icon('search', 'icon-sm') }} Filter</button>
+      {% if search or sex_filter or bracket_filter %}
+        <a href="{{ url_for('children.list_view') }}" class="btn btn-secondary">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+<!-- Children Table -->
+<section class="panel" aria-labelledby="children-table-heading">
+  <div class="panel-header">
+    <div>
+      <h2 id="children-table-heading" class="panel-title">Registered Children ({{ total_children_count }})</h2>
+      <p class="panel-subtitle">Ages are calculated dynamically from date of birth. Contact details are optional and only for authorized centre communication.</p>
+    </div>
+  </div>
+
+  {% if children %}
+  <div class="table-wrap">
+    <table class="data-table responsive-table">
+      <thead>
+        <tr>
+          <th>Child</th>
+          <th>Date of Birth &amp; Age</th>
+          <th>Sex</th>
+          <th>Parent / Caregiver</th>
+          <th>Growth Logs</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in children %}
+        <tr>
+          <td data-label="Child">
+            <a href="{{ url_for('children.detail_view', child_id=c.id) }}" style="font-weight:700;">{{ c.full_name }}</a>
+            <div style="font-size:0.8rem;color:var(--color-muted-foreground);" class="tabular">{{ c.child_code }}</div>
+          </td>
+          <td data-label="DOB & Age">
+            <div class="tabular" style="font-weight:600;">{{ c.age_label }}</div>
+            <div style="font-size:0.8rem;color:var(--color-muted-foreground);" class="tabular">{{ fmt_date(c.dob) }}</div>
+          </td>
+          <td data-label="Sex">
+            <span class="badge badge-neutral">{{ c.sex }}</span>
+          </td>
+          <td data-label="Caregiver">
+            <div>{{ c.caregiver_name }} <span style="color:var(--color-muted-foreground);font-size:0.82rem;">({{ c.caregiver_relation }})</span></div>
+            {% if c.contact_phone %}
+              <div style="font-size:0.8rem;color:var(--color-muted-foreground);" class="tabular">{{ c.contact_phone }}</div>
+            {% else %}
+              <div style="font-size:0.8rem;color:var(--color-muted-foreground);">No phone stored</div>
+            {% endif %}
+          </td>
+          <td data-label="Growth Logs" class="tabular">
+            <a href="{{ url_for('growth.index', child_id=c.id) }}">{{ c.measurement_count }} {{ 'record' if c.measurement_count == 1 else 'records' }}</a>
+          </td>
+          <td data-label="Actions" class="cell-actions">
+            <div class="table-actions">
+              <a href="{{ url_for('children.detail_view', child_id=c.id) }}" class="btn btn-secondary btn-sm">Details</a>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-open-child-edit
+                data-id="{{ c.id }}"
+                data-full-name="{{ c.full_name }}"
+                data-dob="{{ c.dob }}"
+                data-sex="{{ c.sex }}"
+                data-caregiver-name="{{ c.caregiver_name }}"
+                data-caregiver-relation="{{ c.caregiver_relation }}"
+                data-contact-phone="{{ c.contact_phone }}"
+                data-notes="{{ c.notes }}"
+              >{{ icon('edit', 'icon-sm') }} Edit</button>
+              <form method="post" action="{{ url_for('children.delete_view', child_id=c.id) }}" data-confirm-title="Delete Child Profile" data-confirm-message="Delete {{ c.full_name }} ({{ c.child_code }}) and {{ c.measurement_count }} associated growth record(s)? This cannot be undone." data-confirm-label="Delete Profile">
+                <button type="submit" class="btn btn-danger-outline btn-sm" aria-label="Delete {{ c.full_name }}">{{ icon('trash', 'icon-sm') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+  <div class="panel-header" style="border-top:1px solid var(--color-border);border-bottom:none;">
+    <span class="panel-subtitle tabular">Page {{ page }} of {{ total_pages }}</span>
+    <div style="display:flex;gap:8px;">
+      {% if page > 1 %}
+        <a href="{{ url_for('children.list_view', q=search, sex=sex_filter, bracket=bracket_filter, page=page-1) }}" class="btn btn-secondary btn-sm">Previous</a>
+      {% endif %}
+      {% if page < total_pages %}
+        <a href="{{ url_for('children.list_view', q=search, sex=sex_filter, bracket=bracket_filter, page=page+1) }}" class="btn btn-secondary btn-sm">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">{{ icon('users') }}</div>
+    <h3>No matching child records found</h3>
+    <p>{% if search or sex_filter or bracket_filter %}Try clearing your search or filter selections.{% else %}Add your first child profile to begin tracking growth and nutrition care.{% endif %}</p>
+    <button type="button" class="btn btn-primary btn-sm" data-open-child-create>{{ icon('plus', 'icon-sm') }} Register Child</button>
+  </div>
+  {% endif %}
+</section>
+
+<!-- Add / Edit Child Modal -->
+<dialog id="child-modal" class="modal" aria-labelledby="child-modal-title">
+  <form method="post" action="{{ url_for('children.list_view') }}" id="child-form" novalidate>
+    <input type="hidden" name="action" id="child-form-action" value="{{ 'update' if edit_child_id else 'create' }}">
+    <input type="hidden" name="child_id" id="child-form-id" value="{{ edit_child_id or '' }}">
+
+    <div class="modal-header">
+      <h2 id="child-modal-title" class="panel-title">{{ 'Edit Child Profile' if edit_child_id else 'Register New Child' }}</h2>
+      <button type="button" class="btn btn-secondary btn-icon btn-sm" data-close-dialog="child-modal" aria-label="Close modal">
+        {{ icon('x', 'icon-sm') }}
+      </button>
+    </div>
+
+    <div class="modal-body">
+      {% if form_errors %}
+      <div class="error-summary" role="alert" tabindex="-1" id="child-error-summary">
+        <h3>Please review the highlighted fields</h3>
+        <ul>
+          {% for field_key, msg in form_errors.items() %}
+            <li><a href="#child-{{ field_key }}">{{ msg }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="form-grid">
+        <div class="field field-full">
+          <label for="child-full_name" class="field-label">Child's Full Name <span class="req-mark">*</span></label>
+          <input id="child-full_name" name="full_name" type="text" class="input" required maxlength="100" value="{{ form_data.full_name }}" aria-invalid="{{ 'true' if form_errors.get('full_name') else 'false' }}" aria-describedby="err-child-full_name">
+          <span id="err-child-full_name" class="field-error">{{ form_errors.get('full_name', '') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="child-dob" class="field-label">Date of Birth <span class="req-mark">*</span></label>
+          <input id="child-dob" name="dob" type="date" class="input" required max="{{ today_iso }}" value="{{ form_data.dob }}" aria-invalid="{{ 'true' if form_errors.get('dob') else 'false' }}" aria-describedby="help-child-dob err-child-dob">
+          <span id="help-child-dob" class="field-help">Age is automatically calculated from DOB.</span>
+          <span id="err-child-dob" class="field-error">{{ form_errors.get('dob', '') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="child-sex" class="field-label">Sex <span class="req-mark">*</span></label>
+          <select id="child-sex" name="sex" class="select" required aria-invalid="{{ 'true' if form_errors.get('sex') else 'false' }}" aria-describedby="err-child-sex">
+            <option value="">Select option...</option>
+            {% for opt in sex_options %}
+              <option value="{{ opt }}" {% if form_data.sex == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+          <span id="err-child-sex" class="field-error">{{ form_errors.get('sex', '') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="child-caregiver_name" class="field-label">Parent or Caregiver Name <span class="req-mark">*</span></label>
+          <input id="child-caregiver_name" name="caregiver_name" type="text" class="input" required maxlength="100" value="{{ form_data.caregiver_name }}" aria-invalid="{{ 'true' if form_errors.get('caregiver_name') else 'false' }}" aria-describedby="err-child-caregiver_name">
+          <span id="err-child-caregiver_name" class="field-error">{{ form_errors.get('caregiver_name', '') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="child-caregiver_relation" class="field-label">Relationship</label>
+          <input id="child-caregiver_relation" name="caregiver_relation" type="text" class="input" maxlength="50" value="{{ form_data.caregiver_relation }}" placeholder="e.g. Mother, Father, Grandmother">
+        </div>
+
+        <div class="field field-full">
+          <label for="child-contact_phone" class="field-label">Authorized Contact Number (Optional)</label>
+          <input id="child-contact_phone" name="contact_phone" type="tel" class="input" maxlength="30" value="{{ form_data.contact_phone }}" placeholder="Leave blank unless authorized for centre contact" aria-invalid="{{ 'true' if form_errors.get('contact_phone') else 'false' }}" aria-describedby="help-child-phone err-child-contact_phone">
+          <span id="help-child-phone" class="field-help">Record caregiver contact details only when authorized and necessary for centre follow-up.</span>
+          <span id="err-child-contact_phone" class="field-error">{{ form_errors.get('contact_phone', '') }}</span>
+        </div>
+
+        <div class="field field-full">
+          <label for="child-notes" class="field-label">Care Notes / Dietary Cautions (Optional)</label>
+          <textarea id="child-notes" name="notes" class="textarea" maxlength="500" placeholder="e.g. Known food allergies or feeding preferences">{{ form_data.notes }}</textarea>
+          <span id="err-child-notes" class="field-error">{{ form_errors.get('notes', '') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-dialog="child-modal">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="child-submit-btn">{{ 'Save Changes' if edit_child_id else 'Register Child' }}</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.NUTRICARE_PAGE_DATA = {
+    type: 'children',
+    openModal: {{ open_modal | tojson }}
+  };
+</script>
+{% endblock %}

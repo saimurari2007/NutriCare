@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ child.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div style="margin-bottom:8px;">
+      <a href="{{ url_for('children.list_view') }}" style="display:inline-flex;align-items:center;gap:6px;font-size:0.9rem;font-weight:600;">
+        {{ icon('arrow-left', 'icon-sm') }} Back to Children Directory
+      </a>
+    </div>
+    <h1 class="page-title">{{ child.full_name }}</h1>
+    <p class="page-subtitle">
+      <span class="tabular">{{ child.child_code }}</span> · Age: <strong>{{ child.age_label }}</strong> ({{ child.age_bracket }}) · DOB: <span class="tabular">{{ fmt_date(child.dob) }}</span>
+    </p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-secondary" data-open-dialog="edit-child-modal">{{ icon('edit', 'icon-sm') }} Edit Profile</button>
+    <a href="{{ url_for('growth.index', child_id=child.id, new='1') }}" class="btn btn-primary">{{ icon('plus', 'icon-sm') }} Add Growth Record</a>
+  </div>
+</div>
+
+<div class="notice notice-info" role="note">
+  {{ icon('info') }}
+  <div>
+    <strong>Tracking &amp; Review Reminder:</strong> Growth measurements below record weight and height trends for centre administration. They do not provide clinical diagnoses or malnutrition labels; review trends with a qualified health professional.
+  </div>
+</div>
+
+<div class="grid-editorial">
+  <div class="stack">
+    <!-- Growth Trend Charts -->
+    <section class="panel" aria-labelledby="child-trend-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="child-trend-heading" class="panel-title">Weight &amp; Height History Charts</h2>
+          <p class="panel-subtitle">Dated measurements recorded for {{ child.full_name }}</p>
+        </div>
+        <a href="{{ url_for('growth.export_csv', child_id=child.id) }}" class="btn btn-secondary btn-sm">{{ icon('download', 'icon-sm') }} Export CSV</a>
+      </div>
+      <div class="panel-body">
+        {% if chart_data.dates|length >= 1 %}
+          <div class="grid-2">
+            <div>
+              <h3 style="font-size:0.95rem;margin-bottom:8px;font-family:var(--font-body);">Weight (kg)</h3>
+              <div class="chart-box" style="height:220px;">
+                <canvas id="childWeightChart" aria-label="Weight trend chart for {{ child.full_name }}" role="img"></canvas>
+              </div>
+            </div>
+            <div>
+              <h3 style="font-size:0.95rem;margin-bottom:8px;font-family:var(--font-body);">Height / Length (cm)</h3>
+              <div class="chart-box" style="height:220px;">
+                <canvas id="childHeightChart" aria-label="Height trend chart for {{ child.full_name }}" role="img"></canvas>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <p style="color:var(--color-muted-foreground);">Add at least one growth measurement to view weight and height trend charts.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Measurement History Table -->
+    <section class="panel" aria-labelledby="child-history-heading">
+      <div class="panel-header">
+        <h2 id="child-history-heading" class="panel-title">Measurement History ({{ measurements|length }})</h2>
+      </div>
+      {% if measurements %}
+      <div class="table-wrap">
+        <table class="data-table responsive-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Weight (kg)</th>
+              <th>Height (cm)</th>
+              <th>Notes</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in measurements %}
+            <tr>
+              <td data-label="Date" class="tabular" style="font-weight:600;">{{ fmt_date(m.recorded_date) }}</td>
+              <td data-label="Weight" class="tabular">{{ m.weight_kg }} kg</td>
+              <td data-label="Height" class="tabular">{{ m.height_cm }} cm</td>
+              <td data-label="Notes" style="color:var(--color-muted-foreground);">{{ m.notes or '—' }}</td>
+              <td data-label="Actions" class="cell-actions">
+                <form method="post" action="{{ url_for('growth.delete_view', record_id=m.id) }}" data-confirm-title="Delete Measurement" data-confirm-message="Delete measurement from {{ m.recorded_date }} ({{ m.weight_kg }} kg, {{ m.height_cm }} cm)?" data-confirm-label="Delete Record">
+                  <input type="hidden" name="next" value="{{ url_for('children.detail_view', child_id=child.id) }}">
+                  <button type="submit" class="btn btn-danger-outline btn-sm">{{ icon('trash', 'icon-sm') }} Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">{{ icon('activity') }}</div>
+        <h3>No growth measurements recorded yet</h3>
+        <p>Use the form on the right to log {{ child.full_name }}'s first weight and height measurement.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Right Column: Profile Card & Quick Add Measurement -->
+  <div class="stack">
+    <section class="panel" aria-labelledby="profile-summary-heading">
+      <div class="panel-header">
+        <h2 id="profile-summary-heading" class="panel-title">Profile &amp; Caregiver Details</h2>
+        <span class="badge badge-neutral">{{ child.sex }}</span>
+      </div>
+      <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <div style="font-size:var(--text-xs);color:var(--color-muted-foreground);font-weight:700;text-transform:uppercase;">Parent / Caregiver</div>
+          <div style="font-weight:600;">{{ child.caregiver_name }} ({{ child.caregiver_relation }})</div>
+        </div>
+        <div>
+          <div style="font-size:var(--text-xs);color:var(--color-muted-foreground);font-weight:700;text-transform:uppercase;">Authorized Contact</div>
+          <div class="tabular">{{ child.contact_phone or 'Not stored' }}</div>
+        </div>
+        <div>
+          <div style="font-size:var(--text-xs);color:var(--color-muted-foreground);font-weight:700;text-transform:uppercase;">Care &amp; Allergy Notes</div>
+          <div>{{ child.notes or 'No additional notes recorded.' }}</div>
+        </div>
+        <div style="padding-top:8px;border-top:1px solid var(--color-border);">
+          <form method="post" action="{{ url_for('children.delete_view', child_id=child.id) }}" data-confirm-title="Delete Child Profile" data-confirm-message="Permanently delete {{ child.full_name }} and all {{ measurements|length }} growth record(s)?" data-confirm-label="Delete Profile">
+            <button type="submit" class="btn btn-danger-outline btn-sm" style="width:100%;">{{ icon('trash', 'icon-sm') }} Delete Child Profile</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="quick-measure-heading">
+      <div class="panel-header">
+        <h2 id="quick-measure-heading" class="panel-title">Quick Log Growth Check-in</h2>
+      </div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('growth.index') }}" class="stack" style="gap:12px;">
+          <input type="hidden" name="action" value="create">
+          <input type="hidden" name="child_id" value="{{ child.id }}">
+          <input type="hidden" name="redirect_child" value="{{ child.id }}">
+          <div class="field">
+            <label for="quick-date" class="field-label">Measurement Date <span class="req-mark">*</span></label>
+            <input id="quick-date" name="recorded_date" type="date" class="input" required min="{{ child.dob }}" max="{{ today_iso }}" value="{{ today_iso }}">
+          </div>
+          <div class="grid-2" style="gap:12px;">
+            <div class="field">
+              <label for="quick-weight" class="field-label">Weight (kg) <span class="req-mark">*</span></label>
+              <input id="quick-weight" name="weight_kg" type="number" step="0.01" min="0.5" max="50" class="input" required placeholder="e.g. 10.4">
+            </div>
+            <div class="field">
+              <label for="quick-height" class="field-label">Height (cm) <span class="req-mark">*</span></label>
+              <input id="quick-height" name="height_cm" type="number" step="0.1" min="30" max="150" class="input" required placeholder="e.g. 79.5">
+            </div>
+          </div>
+          <div class="field">
+            <label for="quick-notes" class="field-label">Notes (Optional)</label>
+            <input id="quick-notes" name="notes" type="text" maxlength="400" class="input" placeholder="e.g. Monthly centre visit">
+          </div>
+          <button type="submit" class="btn btn-primary">{{ icon('check', 'icon-sm') }} Save Measurement</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Edit Child Modal -->
+<dialog id="edit-child-modal" class="modal" aria-labelledby="edit-child-modal-title">
+  <form method="post" action="{{ url_for('children.detail_view', child_id=child.id) }}" novalidate>
+    <div class="modal-header">
+      <h2 id="edit-child-modal-title" class="panel-title">Edit Child Profile</h2>
+      <button type="button" class="btn btn-secondary btn-icon btn-sm" data-close-dialog="edit-child-modal" aria-label="Close modal">
+        {{ icon('x', 'icon-sm') }}
+      </button>
+    </div>
+    <div class="modal-body">
+      {% if form_errors %}
+      <div class="error-summary" role="alert" tabindex="-1">
+        <h3>Please fix the errors below</h3>
+        <ul>
+          {% for k, msg in form_errors.items() %}
+            <li><a href="#edit-{{ k }}">{{ msg }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      <div class="form-grid">
+        <div class="field field-full">
+          <label for="edit-full_name" class="field-label">Full Name <span class="req-mark">*</span></label>
+          <input id="edit-full_name" name="full_name" type="text" class="input" required value="{{ form_data.full_name }}" aria-invalid="{{ 'true' if form_errors.get('full_name') else 'false' }}">
+          <span class="field-error">{{ form_errors.get('full_name', '') }}</span>
+        </div>
+        <div class="field">
+          <label for="edit-dob" class="field-label">Date of Birth <span class="req-mark">*</span></label>
+          <input id="edit-dob" name="dob" type="date" class="input" required max="{{ today_iso }}" value="{{ form_data.dob }}" aria-invalid="{{ 'true' if form_errors.get('dob') else 'false' }}">
+          <span class="field-error">{{ form_errors.get('dob', '') }}</span>
+        </div>
+        <div class="field">
+          <label for="edit-sex" class="field-label">Sex <span class="req-mark">*</span></label>
+          <select id="edit-sex" name="sex" class="select" required>
+            {% for opt in sex_options %}
+              <option value="{{ opt }}" {% if form_data.sex == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="edit-caregiver_name" class="field-label">Caregiver Name <span class="req-mark">*</span></label>
+          <input id="edit-caregiver_name" name="caregiver_name" type="text" class="input" required value="{{ form_data.caregiver_name }}">
+          <span class="field-error">{{ form_errors.get('caregiver_name', '') }}</span>
+        </div>
+        <div class="field">
+          <label for="edit-caregiver_relation" class="field-label">Relationship</label>
+          <input id="edit-caregiver_relation" name="caregiver_relation" type="text" class="input" value="{{ form_data.caregiver_relation }}">
+        </div>
+        <div class="field field-full">
+          <label for="edit-contact_phone" class="field-label">Authorized Contact Number</label>
+          <input id="edit-contact_phone" name="contact_phone" type="tel" class="input" value="{{ form_data.contact_phone }}">
+          <span class="field-error">{{ form_errors.get('contact_phone', '') }}</span>
+        </div>
+        <div class="field field-full">
+          <label for="edit-notes" class="field-label">Notes</label>
+          <textarea id="edit-notes" name="notes" class="textarea">{{ form_data.notes }}</textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-dialog="edit-child-modal">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.NUTRICARE_PAGE_DATA = {
+    type: 'child_detail',
+    charts: {{ chart_data | tojson }},
+    openEditModal: {{ open_edit_modal | tojson }}
+  };
+</script>
+{% endblock %}

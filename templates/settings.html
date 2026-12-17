@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Workspace &amp; Data Management</div>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">Configure centre identity, display preferences, local JSON backup &amp; restore, and review privacy boundaries.</p>
+  </div>
+</div>
+
+<div class="grid-editorial">
+  <!-- Left Column: Centre & Preferences Form -->
+  <section class="panel" aria-labelledby="settings-prefs-heading">
+    <div class="panel-header">
+      <div>
+        <h2 id="settings-prefs-heading" class="panel-title">Centre &amp; Application Preferences</h2>
+        <p class="panel-subtitle">Changes apply immediately across the workspace and are saved in SQLite.</p>
+      </div>
+    </div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('settings.index') }}" class="stack" style="gap:16px;" novalidate>
+        {% if form_errors %}
+        <div class="error-summary" role="alert" tabindex="-1">
+          <h3>Please fix the highlighted fields</h3>
+          <ul>
+            {% for k, msg in form_errors.items() %}
+              <li><a href="#set-{{ k }}">{{ msg }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        <div class="form-grid">
+          <div class="field field-full">
+            <label for="set-centre_name" class="field-label">Centre / Workspace Name <span class="req-mark">*</span></label>
+            <input id="set-centre_name" name="centre_name" type="text" class="input" required maxlength="80" value="{{ settings_form.centre_name }}" aria-invalid="{{ 'true' if form_errors.get('centre_name') else 'false' }}">
+            <span class="field-error">{{ form_errors.get('centre_name', '') }}</span>
+          </div>
+
+          <div class="field">
+            <label for="set-centre_code" class="field-label">Centre Reference Code</label>
+            <input id="set-centre_code" name="centre_code" type="text" class="input" maxlength="30" value="{{ settings_form.centre_code }}">
+            <span class="field-error">{{ form_errors.get('centre_code', '') }}</span>
+          </div>
+
+          <div class="field">
+            <label for="set-default_unit" class="field-label">Default Inventory Unit</label>
+            <select id="set-default_unit" name="default_unit" class="select">
+              {% for u in ('kg', 'g', 'L', 'units', 'packets') %}
+                <option value="{{ u }}" {% if settings_form.default_unit == u %}selected{% endif %}>{{ u }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="set-date_format" class="field-label">Date Display Format</label>
+            <select id="set-date_format" name="date_format" class="select">
+              <option value="DD MMM YYYY" {% if settings_form.date_format == 'DD MMM YYYY' %}selected{% endif %}>11 Dec 2026 (DD MMM YYYY)</option>
+              <option value="YYYY-MM-DD" {% if settings_form.date_format == 'YYYY-MM-DD' %}selected{% endif %}>2026-12-11 (ISO YYYY-MM-DD)</option>
+              <option value="DD/MM/YYYY" {% if settings_form.date_format == 'DD/MM/YYYY' %}selected{% endif %}>11/12/2026 (DD/MM/YYYY)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="set-records_per_page" class="field-label">Preferred Table Density</label>
+            <select id="set-records_per_page" name="records_per_page" class="select">
+              {% for n in ('8', '12', '20', '50') %}
+                <option value="{{ n }}" {% if settings_form.records_per_page == n %}selected{% endif %}>{{ n }} rows per view</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field field-full">
+            <label for="set-language_preference" class="field-label">Language Preference (Placeholder)</label>
+            <select id="set-language_preference" name="language_preference" class="select" aria-describedby="help-lang">
+              <option value="English (Active)" {% if settings_form.language_preference == 'English (Active)' %}selected{% endif %}>English (Active)</option>
+              <option value="Hindi — Translation Planned" {% if settings_form.language_preference == 'Hindi — Translation Planned' %}selected{% endif %}>Hindi (Planned — UI currently English)</option>
+              <option value="Marathi — Translation Planned" {% if settings_form.language_preference == 'Marathi — Translation Planned' %}selected{% endif %}>Marathi (Planned — UI currently English)</option>
+              <option value="Tamil — Translation Planned" {% if settings_form.language_preference == 'Tamil — Translation Planned' %}selected{% endif %}>Tamil (Planned — UI currently English)</option>
+            </select>
+            <span id="help-lang" class="field-help">Only English is currently translated in this prototype. Your preference is saved for future localization.</span>
+          </div>
+
+          <div class="field field-full">
+            <label class="check-row">
+              <input type="checkbox" name="low_stock_banner" {% if settings_form.low_stock_banner == 'true' %}checked{% endif %}>
+              <span>Show low-stock warning banner at the top of the Dashboard</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <button type="submit" class="btn btn-primary">{{ icon('check', 'icon-sm') }} Save Preferences</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Right Column: Backup & Restore + Privacy Notice -->
+  <div class="stack">
+    <section class="panel" aria-labelledby="backup-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="backup-heading" class="panel-title">Data Backup &amp; Restore</h2>
+          <p class="panel-subtitle">Export or restore your local SQLite records as JSON</p>
+        </div>
+      </div>
+      <div class="panel-body stack" style="gap:16px;">
+        <div>
+          <p style="font-size:0.9375rem;color:var(--color-text-secondary);margin-bottom:10px;">
+            Download a complete JSON snapshot of child profiles, growth measurements, food inventory, stock logs, and preferences.
+          </p>
+          <a href="{{ url_for('settings.download_backup') }}" class="btn btn-secondary">{{ icon('download', 'icon-sm') }} Download JSON Backup</a>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--color-border);margin:0;">
+
+        <form method="post" action="{{ url_for('settings.restore_backup') }}" enctype="multipart/form-data" class="stack" style="gap:10px;" data-confirm-title="Restore Backup Data" data-confirm-message="Restoring a backup replaces all current child, growth, and inventory records in this workspace. Continue?" data-confirm-label="Restore Backup">
+          <div class="field">
+            <label for="backup-file" class="field-label">Restore from NutriCare JSON Backup</label>
+            <input id="backup-file" name="backup_file" type="file" accept=".json,application/json" class="input" required style="padding-top:7px;">
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary btn-sm">{{ icon('upload', 'icon-sm') }} Restore Backup File</button>
+          </div>
+        </form>
+
+        <hr style="border:none;border-top:1px solid var(--color-border);margin:0;">
+
+        <form method="post" action="{{ url_for('settings.reset_demo') }}" data-confirm-title="Reset to Fictional Demo Data" data-confirm-message="This will replace all current records with the original fictional demonstration dataset. Continue?" data-confirm-label="Reset Demo Data">
+          <p style="font-size:0.875rem;color:var(--color-muted-foreground);margin-bottom:8px;">Need a clean demonstration state? Restore the original fictional sample records.</p>
+          <button type="submit" class="btn btn-danger-outline btn-sm">Reset to Fictional Demo Data</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="about-privacy-heading">
+      <div class="panel-header">
+        <h2 id="about-privacy-heading" class="panel-title">About, Data &amp; Privacy Notice</h2>
+        <span class="badge badge-info">Prototype</span>
+      </div>
+      <div class="panel-body stack" style="gap:10px;font-size:0.925rem;color:var(--color-text-secondary);">
+        <p><strong>Fictional Demonstration Data Only:</strong> All preloaded child profiles, growth measurements, and contacts in NutriCare are fictional examples created for educational demonstration.</p>
+        <p><strong>Not Approved for Official Health Records:</strong> This local prototype does not include user authentication, role-based access control, audit encryption at rest, or clinical validation, and is not approved for storing real children's personal health records.</p>
+        <p><strong>Requirements for Real Deployment:</strong> Production use in an Anganwadi or community-health setting requires institutional authorization, informed parent/guardian consent, authenticated access controls, encrypted storage, secure backups, and oversight by qualified health professionals.</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

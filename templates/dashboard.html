@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Centre Overview</div>
+    <h1 class="page-title">{{ app_settings.centre_name }}</h1>
+    <p class="page-subtitle">Daily summary of registered children, recent growth check-ins, pantry stock levels, and caregiver nutrition guidance.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('children.list_view', new='1') }}" class="btn btn-primary">{{ icon('plus', 'icon-sm') }} Register Child</a>
+    <a href="{{ url_for('growth.index', new='1') }}" class="btn btn-secondary">{{ icon('activity', 'icon-sm') }} Log Measurement</a>
+  </div>
+</div>
+
+{% if app_settings.low_stock_banner == 'true' and low_stock_items %}
+<div class="notice notice-warning" role="region" aria-label="Low stock alert banner">
+  {{ icon('alert') }}
+  <div style="flex:1;">
+    <strong>{{ low_stock_items|length }} food {{ 'item needs' if low_stock_items|length == 1 else 'items need' }} restocking:</strong>
+    {% for item in low_stock_items[:4] %}
+      <span>{{ item.item_name }} ({{ item.quantity }} / {{ item.min_stock }} {{ item.unit }}){% if not loop.last %}, {% endif %}</span>
+    {% endfor %}
+    {% if low_stock_items|length > 4 %}
+      <span>and {{ low_stock_items|length - 4 }} more.</span>
+    {% endif %}
+    <div style="margin-top:6px;">
+      <a href="{{ url_for('inventory.index', status='low') }}" style="font-weight:700;color:inherit;text-decoration:underline;">Review low-stock items</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- KPI Strip -->
+<section class="kpi-strip" aria-label="Centre key metrics">
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span>Registered Children</span>
+      <span class="kpi-icon">{{ icon('users', 'icon-sm') }}</span>
+    </div>
+    <div class="kpi-value">{{ total_children }}</div>
+    <div class="kpi-meta">Active profiles (ages 0–6 years)</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span>Growth Measurements</span>
+      <span class="kpi-icon">{{ icon('activity', 'icon-sm') }}</span>
+    </div>
+    <div class="kpi-value">{{ total_measurements }}</div>
+    <div class="kpi-meta">Saved weight &amp; height logs</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span>Food Inventory Items</span>
+      <span class="kpi-icon">{{ icon('package', 'icon-sm') }}</span>
+    </div>
+    <div class="kpi-value">{{ total_inventory }}</div>
+    <div class="kpi-meta">{{ adequate_stock_count }} adequate · {{ low_stock_items|length }} low stock</div>
+  </div>
+
+  <div class="kpi-card {% if low_stock_items %}is-warning{% endif %}">
+    <div class="kpi-top">
+      <span>Low-Stock Alerts</span>
+      <span class="kpi-icon">{{ icon('alert', 'icon-sm') }}</span>
+    </div>
+    <div class="kpi-value">{{ low_stock_items|length }}</div>
+    <div class="kpi-meta">{% if low_stock_items %}At or below minimum threshold{% else %}All tracked supplies adequate{% endif %}</div>
+  </div>
+</section>
+
+<!-- Editorial Asymmetric Main Grid -->
+<div class="grid-editorial">
+  <div class="stack">
+    <!-- Recent Growth Measurements Table -->
+    <section class="panel" aria-labelledby="dash-growth-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="dash-growth-heading" class="panel-title">Recent Growth Measurements</h2>
+          <p class="panel-subtitle">Administrative weight and height logs for professional review</p>
+        </div>
+        <a href="{{ url_for('growth.index') }}" class="btn btn-secondary btn-sm">View all {{ icon('arrow-right', 'icon-sm') }}</a>
+      </div>
+      {% if recent_measurements %}
+      <div class="table-wrap">
+        <table class="data-table responsive-table">
+          <thead>
+            <tr>
+              <th>Child</th>
+              <th>Date</th>
+              <th>Weight</th>
+              <th>Height</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rec in recent_measurements %}
+            <tr>
+              <td data-label="Child">
+                <a href="{{ url_for('children.detail_view', child_id=rec.child_id) }}" style="font-weight:600;">{{ rec.child_name }}</a>
+              </td>
+              <td data-label="Date" class="tabular">{{ fmt_date(rec.recorded_date) }}</td>
+              <td data-label="Weight" class="tabular">{{ rec.weight_kg }} kg</td>
+              <td data-label="Height" class="tabular">{{ rec.height_cm }} cm</td>
+              <td data-label="Notes" style="color:var(--color-muted-foreground);font-size:0.875rem;">{{ rec.notes or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">{{ icon('activity') }}</div>
+        <h3>No growth measurements logged yet</h3>
+        <p>Start recording dated weight and height measurements to track child growth over time.</p>
+        <a href="{{ url_for('growth.index', new='1') }}" class="btn btn-primary btn-sm">Add First Measurement</a>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Charts Row -->
+    <div class="grid-2">
+      <section class="panel" aria-labelledby="dash-age-chart-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="dash-age-chart-heading" class="panel-title">Children by Age Group</h2>
+            <p class="panel-subtitle">Calculated from saved dates of birth</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box">
+            <canvas id="dashboardAgeChart" aria-label="Bar chart of registered children by age group" role="img"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="dash-inv-chart-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="dash-inv-chart-heading" class="panel-title">Monthly Check-ins</h2>
+            <p class="panel-subtitle">Growth records logged per month</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box">
+            <canvas id="dashboardTrendChart" aria-label="Line chart of monthly growth check-ins" role="img"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Inventory Category Status -->
+    <section class="panel" aria-labelledby="dash-cat-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="dash-cat-heading" class="panel-title">Inventory Status by Category</h2>
+          <p class="panel-subtitle">Current pantry coverage across all six food groups</p>
+        </div>
+        <a href="{{ url_for('inventory.index') }}" class="btn btn-secondary btn-sm">Manage Pantry</a>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table responsive-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Tracked Items</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in category_summaries %}
+            <tr>
+              <td data-label="Category" style="font-weight:600;">{{ cat.category }}</td>
+              <td data-label="Tracked Items" class="tabular">{{ cat.item_count }}</td>
+              <td data-label="Status">
+                {% if cat.item_count == 0 %}
+                  <span class="badge badge-neutral">No items</span>
+                {% elif cat.low_count > 0 %}
+                  <span class="badge badge-warning">{{ icon('alert', 'icon-sm') }} {{ cat.low_count }} low stock</span>
+                {% else %}
+                  <span class="badge badge-success">{{ icon('check', 'icon-sm') }} All adequate</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Right Column: Quick Actions, Nutrition Highlight, Low Stock & Activity -->
+  <div class="stack">
+    <section class="panel" aria-labelledby="quick-actions-heading">
+      <div class="panel-header">
+        <h2 id="quick-actions-heading" class="panel-title">Quick Actions</h2>
+      </div>
+      <div class="panel-body">
+        <div class="quick-actions">
+          <a href="{{ url_for('children.list_view', new='1') }}" class="quick-action-tile">
+            {{ icon('users') }}<span>Add Child</span>
+          </a>
+          <a href="{{ url_for('growth.index', new='1') }}" class="quick-action-tile">
+            {{ icon('activity') }}<span>Log Growth</span>
+          </a>
+          <a href="{{ url_for('inventory.index', new='1') }}" class="quick-action-tile">
+            {{ icon('package') }}<span>Add Stock</span>
+          </a>
+          <a href="{{ url_for('meals.index') }}" class="quick-action-tile">
+            {{ icon('utensils') }}<span>Meal Ideas</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Nutrition Awareness Highlight -->
+    <section class="panel" style="background: var(--color-primary-soft); border-color: var(--color-primary-border);" aria-labelledby="nutrition-highlight-heading">
+      <div class="panel-header" style="border-color: var(--color-primary-border);">
+        <div>
+          <div class="page-eyebrow" style="margin-bottom:2px;">Nutrition Awareness Highlight</div>
+          <h2 id="nutrition-highlight-heading" class="panel-title">{{ nutrition_highlight.title }}</h2>
+        </div>
+        <span class="badge badge-success">{{ nutrition_highlight.category }}</span>
+      </div>
+      <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+        <p style="font-size:0.95rem;">{{ nutrition_highlight.summary }}</p>
+        <div>
+          <strong style="font-size:0.85rem;color:var(--color-primary);">Key food sources:</strong>
+          <ul class="topic-list" style="margin-top:4px;">
+            {% for src in nutrition_highlight.food_sources[:3] %}
+              <li>{{ src }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <a href="{{ url_for('nutrition.index', topic=nutrition_highlight.slug) }}" class="btn btn-primary btn-sm">Read Full Caregiver Guide {{ icon('arrow-right', 'icon-sm') }}</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Low Stock Watchlist -->
+    <section class="panel" aria-labelledby="dash-low-stock-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="dash-low-stock-heading" class="panel-title">Low-Stock Watchlist</h2>
+          <p class="panel-subtitle">Items at or below minimum stock</p>
+        </div>
+        <a href="{{ url_for('inventory.index', status='low') }}" class="btn btn-secondary btn-sm">Open Inventory</a>
+      </div>
+      <div class="panel-body">
+        {% if low_stock_items %}
+          <ul class="activity-list">
+            {% for item in low_stock_items[:5] %}
+            <li class="activity-item" style="justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-weight:600;">{{ item.item_name }}</div>
+                <div class="activity-meta tabular">{{ item.quantity }} {{ item.unit }} remaining (min {{ item.min_stock }} {{ item.unit }})</div>
+              </div>
+              <span class="badge badge-warning">{{ icon('alert', 'icon-sm') }} Low</span>
+            </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="color:var(--color-muted-foreground);font-size:0.9375rem;">All tracked pantry items are currently above minimum stock thresholds.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Recent Activity Feed -->
+    <section class="panel" aria-labelledby="dash-activity-heading">
+      <div class="panel-header">
+        <h2 id="dash-activity-heading" class="panel-title">Recent Centre Activity</h2>
+      </div>
+      <div class="panel-body">
+        {% if recent_activities %}
+        <ul class="activity-list">
+          {% for act in recent_activities %}
+          <li class="activity-item">
+            <span class="activity-dot is-{{ act.entity_type }}" aria-hidden="true"></span>
+            <div>
+              <div style="font-size:0.925rem;">{{ act.summary }}</div>
+              <div class="activity-meta">{{ act.action }} · {{ act.created_at }}</div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p style="color:var(--color-muted-foreground);">No activity recorded yet.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.NUTRICARE_PAGE_DATA = {
+    type: 'dashboard',
+    charts: {{ chart_data | tojson }}
+  };
+</script>
+{% endblock %}

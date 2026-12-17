@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Nutrition Awareness Library{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Caregiver Education</div>
+    <h1 class="page-title">Nutrition Awareness Library</h1>
+    <p class="page-subtitle">Plain-language guides on essential nutrients, balanced meals, responsive feeding, and safe kitchen hygiene for ages 0–6.</p>
+  </div>
+</div>
+
+<!-- Search Toolbar -->
+<section class="toolbar" aria-label="Search nutrition topics">
+  <form method="get" action="{{ url_for('nutrition.index') }}" class="toolbar-form">
+    <input type="hidden" name="category" value="{{ selected_category }}">
+    <div class="toolbar-field is-search field">
+      <label for="nutrition-search" class="field-label">Search topics or familiar foods</label>
+      <input id="nutrition-search" name="q" type="search" class="input" value="{{ search }}" placeholder="e.g. iron, ragi, vitamin, handwashing">
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">{{ icon('search', 'icon-sm') }} Search</button>
+      {% if search or selected_category != 'All' %}
+        <a href="{{ url_for('nutrition.index') }}" class="btn btn-secondary">Show All ({{ all_topics_count }})</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+<!-- Category Filter Pills -->
+<div class="filter-pills" role="navigation" aria-label="Topic categories">
+  {% for cat in categories %}
+    <a href="{{ url_for('nutrition.index', category=cat, q=search) }}" class="pill-link {% if selected_category == cat %}is-active{% endif %}">{{ cat }}</a>
+  {% endfor %}
+</div>
+
+{% if selected_topic %}
+<!-- Highlighted Full Reader Panel when navigated from Dashboard or link -->
+<section class="panel" style="margin-bottom:24px;border-color:var(--color-primary-border);" aria-labelledby="focused-topic-title">
+  <div class="panel-header" style="background:var(--color-primary-soft);border-color:var(--color-primary-border);">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:2px;">{{ selected_topic.category }}</div>
+      <h2 id="focused-topic-title" class="panel-title" style="font-size:1.3rem;">{{ selected_topic.title }}</h2>
+    </div>
+    <a href="{{ url_for('nutrition.index', category=selected_category, q=search) }}" class="btn btn-secondary btn-sm">{{ icon('x', 'icon-sm') }} Close Reader</a>
+  </div>
+  <div class="panel-body grid-2">
+    <div class="stack" style="gap:12px;">
+      <div>
+        <h3 style="font-size:0.95rem;font-family:var(--font-body);margin-bottom:4px;">What it is</h3>
+        <p>{{ selected_topic.summary }}</p>
+      </div>
+      <div>
+        <h3 style="font-size:0.95rem;font-family:var(--font-body);margin-bottom:4px;">Why it matters</h3>
+        <p>{{ selected_topic.why_it_matters }}</p>
+      </div>
+    </div>
+    <div class="stack" style="gap:12px;">
+      <div>
+        <h3 style="font-size:0.95rem;font-family:var(--font-body);margin-bottom:4px;">Familiar Food Sources</h3>
+        <ul class="topic-list">
+          {% for src in selected_topic.food_sources %}<li>{{ src }}</li>{% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h3 style="font-size:0.95rem;font-family:var(--font-body);margin-bottom:4px;">Practical Caregiver Tips</h3>
+        <ul class="topic-list">
+          {% for tip in selected_topic.caregiver_tips %}<li>{{ tip }}</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if topics %}
+<div class="topic-grid">
+  {% for topic in topics %}
+  <article class="topic-card" id="topic-{{ topic.slug }}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+      <h2>{{ topic.title }}</h2>
+      <span class="badge badge-success">{{ topic.category }}</span>
+    </div>
+    <p>{{ topic.summary }}</p>
+    <div style="padding:10px 12px;background:var(--color-muted);border-radius:var(--radius-md);font-size:0.925rem;">
+      <strong>Why it matters:</strong> {{ topic.why_it_matters }}
+    </div>
+    <div>
+      <strong style="font-size:0.9rem;">Familiar food sources</strong>
+      <ul class="topic-list" style="margin-top:4px;">
+        {% for src in topic.food_sources %}
+          <li>{{ src }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div>
+      <strong style="font-size:0.9rem;">Practical caregiver information</strong>
+      <ul class="topic-list" style="margin-top:4px;">
+        {% for tip in topic.caregiver_tips %}
+          <li>{{ tip }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+  <div class="empty-state">
+    <div class="empty-state-icon">{{ icon('book') }}</div>
+    <h3>No nutrition topics match "{{ search }}"</h3>
+    <p>Try a broader keyword such as "iron", "milk", "hygiene", or reset filters to browse all {{ all_topics_count }} topics.</p>
+    <a href="{{ url_for('nutrition.index') }}" class="btn btn-primary btn-sm">View All Topics</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

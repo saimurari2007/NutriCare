@@ -1,0 +1,331 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Food Inventory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Pantry &amp; Supply Tracking</div>
+    <h1 class="page-title">Food Inventory</h1>
+    <p class="page-subtitle">Monitor food supplies across categories, adjust stock quantities, and catch low-stock items early.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('reports.export_inventory_csv') }}" class="btn btn-secondary">{{ icon('download', 'icon-sm') }} Export CSV</a>
+    <button type="button" class="btn btn-primary" data-open-inventory-create>{{ icon('plus', 'icon-sm') }} Add Food Item</button>
+  </div>
+</div>
+
+<!-- Category Summary Strip -->
+<section class="grid-3" style="margin-bottom:20px;" aria-label="Category summaries">
+  {% for cat in category_summaries %}
+  <a href="{{ url_for('inventory.index', category=cat.category) }}" class="panel" style="padding:14px 16px;text-decoration:none;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <div style="font-weight:700;color:var(--color-foreground);">{{ cat.category }}</div>
+      <div style="font-size:0.82rem;color:var(--color-muted-foreground);" class="tabular">{{ cat.item_count }} {{ 'item' if cat.item_count == 1 else 'items' }}</div>
+    </div>
+    {% if cat.low_count > 0 %}
+      <span class="badge badge-warning">{{ icon('alert', 'icon-sm') }} {{ cat.low_count }} low</span>
+    {% elif cat.item_count > 0 %}
+      <span class="badge badge-success">{{ icon('check', 'icon-sm') }} Adequate</span>
+    {% else %}
+      <span class="badge badge-neutral">Empty</span>
+    {% endif %}
+  </a>
+  {% endfor %}
+</section>
+
+<!-- Filter Toolbar -->
+<section class="toolbar" aria-label="Search and filter inventory">
+  <form method="get" action="{{ url_for('inventory.index') }}" class="toolbar-form">
+    <div class="toolbar-field is-search field">
+      <label for="inv-search" class="field-label">Search item name or notes</label>
+      <input id="inv-search" name="q" type="search" class="input" value="{{ search }}" placeholder="e.g. ragi, moong, milk">
+    </div>
+    <div class="toolbar-field field">
+      <label for="inv-category" class="field-label">Category</label>
+      <select id="inv-category" name="category" class="select">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c }}" {% if category_filter == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="toolbar-field field">
+      <label for="inv-status" class="field-label">Stock Status</label>
+      <select id="inv-status" name="status" class="select">
+        <option value="">All items</option>
+        <option value="low" {% if status_filter == 'low' %}selected{% endif %}>Low stock only ({{ low_stock_count }})</option>
+        <option value="adequate" {% if status_filter == 'adequate' %}selected{% endif %}>Adequate stock</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">{{ icon('search', 'icon-sm') }} Filter</button>
+      {% if search or category_filter or status_filter %}
+        <a href="{{ url_for('inventory.index') }}" class="btn btn-secondary">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+<!-- Inventory Table -->
+<section class="panel" style="margin-bottom:24px;" aria-labelledby="inventory-table-heading">
+  <div class="panel-header">
+    <h2 id="inventory-table-heading" class="panel-title">Tracked Food Supplies ({{ total_items }})</h2>
+  </div>
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data-table responsive-table">
+      <thead>
+        <tr>
+          <th>Item Name</th>
+          <th>Category</th>
+          <th>Current Stock</th>
+          <th>Min Level</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td data-label="Item">
+            <div style="font-weight:700;">{{ item.item_name }}</div>
+            {% if item.notes %}
+              <div style="font-size:0.8rem;color:var(--color-muted-foreground);">{{ item.notes }}</div>
+            {% endif %}
+          </td>
+          <td data-label="Category"><span class="badge badge-neutral">{{ item.category }}</span></td>
+          <td data-label="Current Stock" class="tabular" style="font-weight:700;">{{ item.quantity }} {{ item.unit }}</td>
+          <td data-label="Min Level" class="tabular">{{ item.min_stock }} {{ item.unit }}</td>
+          <td data-label="Status">
+            {% if item.is_low_stock %}
+              <span class="badge badge-warning">{{ icon('alert', 'icon-sm') }} Low Stock</span>
+            {% else %}
+              <span class="badge badge-success">{{ icon('check', 'icon-sm') }} Adequate</span>
+            {% endif %}
+          </td>
+          <td data-label="Actions" class="cell-actions">
+            <div class="table-actions">
+              <button
+                type="button"
+                class="btn btn-soft btn-sm"
+                data-open-stock-adjust
+                data-id="{{ item.id }}"
+                data-name="{{ item.item_name }}"
+                data-qty="{{ item.quantity }}"
+                data-unit="{{ item.unit }}"
+              >Update Stock</button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-open-inventory-edit
+                data-id="{{ item.id }}"
+                data-item-name="{{ item.item_name }}"
+                data-category="{{ item.category }}"
+                data-quantity="{{ item.quantity }}"
+                data-unit="{{ item.unit }}"
+                data-min-stock="{{ item.min_stock }}"
+                data-notes="{{ item.notes }}"
+              >{{ icon('edit', 'icon-sm') }} Edit</button>
+              <form method="post" action="{{ url_for('inventory.delete_view', item_id=item.id) }}" data-confirm-title="Delete Inventory Item" data-confirm-message="Delete '{{ item.item_name }}' and its stock update history?" data-confirm-label="Delete Item">
+                <button type="submit" class="btn btn-danger-outline btn-sm" aria-label="Delete {{ item.item_name }}">{{ icon('trash', 'icon-sm') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+  <div class="panel-header" style="border-top:1px solid var(--color-border);border-bottom:none;">
+    <span class="panel-subtitle tabular">Page {{ page }} of {{ total_pages }}</span>
+    <div style="display:flex;gap:8px;">
+      {% if page > 1 %}
+        <a href="{{ url_for('inventory.index', q=search, category=category_filter, status=status_filter, page=page-1) }}" class="btn btn-secondary btn-sm">Previous</a>
+      {% endif %}
+      {% if page < total_pages %}
+        <a href="{{ url_for('inventory.index', q=search, category=category_filter, status=status_filter, page=page+1) }}" class="btn btn-secondary btn-sm">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">{{ icon('package') }}</div>
+    <h3>No food items match your filters</h3>
+    <p>Clear your filters or add a new food supply item to begin tracking.</p>
+    <button type="button" class="btn btn-primary btn-sm" data-open-inventory-create>{{ icon('plus', 'icon-sm') }} Add Food Item</button>
+  </div>
+  {% endif %}
+</section>
+
+<!-- Stock Update History -->
+<section class="panel" aria-labelledby="stock-history-heading">
+  <div class="panel-header">
+    <div>
+      <h2 id="stock-history-heading" class="panel-title">Recent Stock Update History</h2>
+      <p class="panel-subtitle">Audit trail of restocks, daily usage, and adjustments</p>
+    </div>
+  </div>
+  {% if stock_logs %}
+  <div class="table-wrap">
+    <table class="data-table responsive-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Item</th>
+          <th>Action</th>
+          <th>Change</th>
+          <th>New Qty</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in stock_logs %}
+        <tr>
+          <td data-label="Timestamp" class="tabular" style="font-size:0.85rem;color:var(--color-muted-foreground);">{{ log.created_at }}</td>
+          <td data-label="Item" style="font-weight:600;">{{ log.item_name }}</td>
+          <td data-label="Action"><span class="badge badge-neutral" style="text-transform:capitalize;">{{ log.change_type }}</span></td>
+          <td data-label="Change" class="tabular">{{ '+' if log.delta > 0 else '' }}{{ log.delta }}</td>
+          <td data-label="New Qty" class="tabular" style="font-weight:600;">{{ log.new_qty }}</td>
+          <td data-label="Note" style="color:var(--color-muted-foreground);">{{ log.note or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p style="color:var(--color-muted-foreground);">No stock updates logged yet.</p></div>
+  {% endif %}
+</section>
+
+<!-- Add / Edit Food Item Modal -->
+<dialog id="inventory-modal" class="modal" aria-labelledby="inventory-modal-title">
+  <form method="post" action="{{ url_for('inventory.index') }}" id="inventory-form" novalidate>
+    <input type="hidden" name="action" id="inv-form-action" value="{{ 'update' if edit_item_id else 'create' }}">
+    <input type="hidden" name="item_id" id="inv-form-id" value="{{ edit_item_id or '' }}">
+
+    <div class="modal-header">
+      <h2 id="inventory-modal-title" class="panel-title">{{ 'Edit Food Item' if edit_item_id else 'Add Food Item' }}</h2>
+      <button type="button" class="btn btn-secondary btn-icon btn-sm" data-close-dialog="inventory-modal" aria-label="Close modal">
+        {{ icon('x', 'icon-sm') }}
+      </button>
+    </div>
+
+    <div class="modal-body">
+      {% if form_errors %}
+      <div class="error-summary" role="alert" tabindex="-1">
+        <h3>Please review the fields below</h3>
+        <ul>
+          {% for k, msg in form_errors.items() %}
+            <li><a href="#inv-{{ k }}">{{ msg }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="form-grid">
+        <div class="field field-full">
+          <label for="inv-item_name" class="field-label">Item Name <span class="req-mark">*</span></label>
+          <input id="inv-item_name" name="item_name" type="text" class="input" required maxlength="100" value="{{ form_data.item_name }}" aria-invalid="{{ 'true' if form_errors.get('item_name') else 'false' }}">
+          <span class="field-error">{{ form_errors.get('item_name', '') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="inv-category" class="field-label">Category <span class="req-mark">*</span></label>
+          <select id="inv-category" name="category" class="select" required>
+            {% for c in categories %}
+              <option value="{{ c }}" {% if form_data.category == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+          <span class="field-error">{{ form_errors.get('category', '') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="inv-unit" class="field-label">Unit <span class="req-mark">*</span></label>
+          <select id="inv-unit" name="unit" class="select" required>
+            {% for u in units %}
+              <option value="{{ u }}" {% if form_data.unit == u %}selected{% endif %}>{{ u }}</option>
+            {% endfor %}
+          </select>
+          <span class="field-error">{{ form_errors.get('unit', '') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="inv-quantity" class="field-label">Current Quantity <span class="req-mark">*</span></label>
+          <input id="inv-quantity" name="quantity" type="number" step="0.01" min="0" class="input" required value="{{ form_data.quantity }}" aria-invalid="{{ 'true' if form_errors.get('quantity') else 'false' }}">
+          <span class="field-error">{{ form_errors.get('quantity', '') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="inv-min_stock" class="field-label">Minimum Stock Threshold <span class="req-mark">*</span></label>
+          <input id="inv-min_stock" name="min_stock" type="number" step="0.01" min="0" class="input" required value="{{ form_data.min_stock }}" aria-invalid="{{ 'true' if form_errors.get('min_stock') else 'false' }}">
+          <span class="field-help">Alerts trigger when stock is at or below this level.</span>
+          <span class="field-error">{{ form_errors.get('min_stock', '') }}</span>
+        </div>
+
+        <div class="field field-full">
+          <label for="inv-notes" class="field-label">Storage / Usage Notes (Optional)</label>
+          <textarea id="inv-notes" name="notes" class="textarea" maxlength="300">{{ form_data.notes }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-dialog="inventory-modal">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="inv-submit-btn">{{ 'Save Changes' if edit_item_id else 'Add Item' }}</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Quick Stock Adjustment Modal -->
+<dialog id="stock-adjust-modal" class="modal" aria-labelledby="stock-adjust-title">
+  <form method="post" id="stock-adjust-form" action="">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <div class="modal-header">
+      <h2 id="stock-adjust-title" class="panel-title">Update Stock Quantity</h2>
+      <button type="button" class="btn btn-secondary btn-icon btn-sm" data-close-dialog="stock-adjust-modal" aria-label="Close modal">
+        {{ icon('x', 'icon-sm') }}
+      </button>
+    </div>
+    <div class="modal-body stack" style="gap:14px;">
+      <div style="padding:10px 12px;background:var(--color-muted);border-radius:var(--radius-md);">
+        <strong id="adjust-item-label">Item</strong>
+        <div class="tabular" style="font-size:0.875rem;color:var(--color-muted-foreground);">Current quantity: <span id="adjust-current-qty">0</span></div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="adjust-mode" class="field-label">Update Type <span class="req-mark">*</span></label>
+          <select id="adjust-mode" name="mode" class="select" required>
+            <option value="restock">Add Stock (+ Restock)</option>
+            <option value="usage">Deduct Stock (- Daily Usage)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="adjust-amount" class="field-label">Quantity (<span id="adjust-unit-label">kg</span>) <span class="req-mark">*</span></label>
+          <input id="adjust-amount" name="amount" type="number" step="0.01" min="0.01" class="input" required placeholder="e.g. 5">
+        </div>
+      </div>
+      <div class="field">
+        <label for="adjust-note" class="field-label">Reason / Note (Optional)</label>
+        <input id="adjust-note" name="note" type="text" maxlength="200" class="input" placeholder="e.g. Weekly supply delivery or morning meal prep">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-dialog="stock-adjust-modal">Cancel</button>
+      <button type="submit" class="btn btn-primary">Apply Stock Update</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.NUTRICARE_PAGE_DATA = {
+    type: 'inventory',
+    openModal: {{ open_modal | tojson }}
+  };
+</script>
+{% endblock %}

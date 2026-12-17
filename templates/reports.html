@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Reports &amp; Exports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Centre Summaries</div>
+    <h1 class="page-title">Reports &amp; CSV Exports</h1>
+    <p class="page-subtitle">Live summaries derived from saved records in {{ app_settings.centre_name }} with one-click CSV exports.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('reports.export_summary_csv') }}" class="btn btn-primary">{{ icon('download', 'icon-sm') }} Export Centre Summary CSV</a>
+  </div>
+</div>
+
+<!-- Summary KPI Strip -->
+<section class="kpi-strip" aria-label="Report summary counts">
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Registered Children</span><span class="kpi-icon">{{ icon('users', 'icon-sm') }}</span></div>
+    <div class="kpi-value">{{ total_children }}</div>
+    <div class="kpi-meta"><a href="{{ url_for('reports.export_children_csv') }}">Download Children CSV</a></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Growth Records</span><span class="kpi-icon">{{ icon('activity', 'icon-sm') }}</span></div>
+    <div class="kpi-value">{{ total_growth }}</div>
+    <div class="kpi-meta"><a href="{{ url_for('reports.export_growth_csv') }}">Download Growth CSV</a></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Inventory Items</span><span class="kpi-icon">{{ icon('package', 'icon-sm') }}</span></div>
+    <div class="kpi-value">{{ total_inventory }}</div>
+    <div class="kpi-meta"><a href="{{ url_for('reports.export_inventory_csv') }}">Download Inventory CSV</a></div>
+  </div>
+  <div class="kpi-card {% if low_stock_items %}is-warning{% endif %}">
+    <div class="kpi-top"><span>Low-Stock Alerts</span><span class="kpi-icon">{{ icon('alert', 'icon-sm') }}</span></div>
+    <div class="kpi-value">{{ low_stock_items|length }}</div>
+    <div class="kpi-meta"><a href="{{ url_for('reports.export_low_stock_csv') }}">Download Low-Stock CSV</a></div>
+  </div>
+</section>
+
+<div class="grid-2" style="margin-bottom:24px;">
+  <!-- Age Bracket Summary -->
+  <section class="panel" aria-labelledby="report-age-heading">
+    <div class="panel-header">
+      <h2 id="report-age-heading" class="panel-title">Registered Children by Age Group</h2>
+      <a href="{{ url_for('reports.export_children_csv') }}" class="btn btn-secondary btn-sm">{{ icon('download', 'icon-sm') }} CSV</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Age Group</th><th>Children</th></tr>
+        </thead>
+        <tbody>
+          {% for label, count in age_buckets.items() %}
+          <tr>
+            <td>{{ label }}</td>
+            <td class="tabular" style="font-weight:700;">{{ count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Inventory Category Summary -->
+  <section class="panel" aria-labelledby="report-cat-heading">
+    <div class="panel-header">
+      <h2 id="report-cat-heading" class="panel-title">Inventory Summary by Category</h2>
+      <a href="{{ url_for('reports.export_inventory_csv') }}" class="btn btn-secondary btn-sm">{{ icon('download', 'icon-sm') }} CSV</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Category</th><th>Items</th><th>Low Stock</th></tr>
+        </thead>
+        <tbody>
+          {% for cat in category_summaries %}
+          <tr>
+            <td style="font-weight:600;">{{ cat.category }}</td>
+            <td class="tabular">{{ cat.item_count }}</td>
+            <td class="tabular">
+              {% if cat.low_count > 0 %}
+                <span class="badge badge-warning">{{ cat.low_count }} low</span>
+              {% else %}
+                <span class="badge badge-success">0</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Low-Stock Items Detail -->
+<section class="panel" style="margin-bottom:24px;" aria-labelledby="report-low-heading">
+  <div class="panel-header">
+    <div>
+      <h2 id="report-low-heading" class="panel-title">Low-Stock Items Requiring Attention ({{ low_stock_items|length }})</h2>
+      <p class="panel-subtitle">Items currently at or below their minimum stock threshold</p>
+    </div>
+    <a href="{{ url_for('reports.export_low_stock_csv') }}" class="btn btn-secondary btn-sm">{{ icon('download', 'icon-sm') }} Export Low-Stock CSV</a>
+  </div>
+  {% if low_stock_items %}
+  <div class="table-wrap">
+    <table class="data-table responsive-table">
+      <thead>
+        <tr>
+          <th>Item Name</th>
+          <th>Category</th>
+          <th>Current Quantity</th>
+          <th>Minimum Threshold</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in low_stock_items %}
+        <tr>
+          <td data-label="Item" style="font-weight:600;">{{ item.item_name }}</td>
+          <td data-label="Category">{{ item.category }}</td>
+          <td data-label="Current Qty" class="tabular" style="color:var(--color-warning);font-weight:700;">{{ item.quantity }} {{ item.unit }}</td>
+          <td data-label="Min Threshold" class="tabular">{{ item.min_stock }} {{ item.unit }}</td>
+          <td data-label="Notes" style="color:var(--color-muted-foreground);">{{ item.notes or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p style="color:var(--color-muted-foreground);">No items are currently below minimum stock levels.</p></div>
+  {% endif %}
+</section>
+
+<!-- Recent Activity Log -->
+<section class="panel" aria-labelledby="report-activity-heading">
+  <div class="panel-header">
+    <h2 id="report-activity-heading" class="panel-title">Recent Centre Activity</h2>
+  </div>
+  <div class="panel-body">
+    {% if recent_activities %}
+    <ul class="activity-list">
+      {% for act in recent_activities %}
+      <li class="activity-item">
+        <span class="activity-dot is-{{ act.entity_type }}" aria-hidden="true"></span>
+        <div>
+          <div>{{ act.summary }}</div>
+          <div class="activity-meta">{{ act.action }} · {{ act.created_at }}</div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color:var(--color-muted-foreground);">No recent activity logged.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
